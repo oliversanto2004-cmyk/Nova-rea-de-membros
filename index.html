@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STUDIOX Academy</title>
+    <!-- Tailwind CSS for fast and responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for interface icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom styles for scrollbar and animations */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        body { background-color: #141414; color: white; overflow-x: hidden; }
+
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-in { animation: zoomIn 0.3s ease-out forwards; }
+
+        /* Card meta-data appears instantly without scaling animation */
+        .movie-card:hover .hover-modal {
+            display: block;
+        }
+
+        /* Netflix-inspired Auth Background */
+        #auth-bg {
+            background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://assets.nflxext.com/ffe/siteui/vlv3/f841d4c7-10e1-40af-bca1-0741f90210c1/a3343940-27a1-4354-94a4-f4f0394747ed/BR-pt-20220502-popsignuptwoweeks-perspective_alpha_website_large.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="font-sans">
+
+    <!-- ECRÃ DE AUTENTICAÇÃO (Bloqueado por padrão) -->
+    <div id="auth-screen" class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div id="auth-bg" class="absolute inset-0"></div>
+        
+        <div class="relative w-full max-w-[450px] bg-black/80 p-10 md:p-16 rounded-md backdrop-blur-md shadow-2xl">
+            <h1 class="text-red-600 font-black text-4xl tracking-tighter mb-8 text-center">STUDIOX</h1>
+            
+            <div id="auth-form" class="space-y-6">
+                <h2 id="auth-title" class="text-3xl font-bold text-white">Sign Up</h2>
+                
+                <div class="space-y-4">
+                    <input type="email" id="email-input" placeholder="Email or phone number" class="w-full h-12 bg-[#333] border-none rounded px-5 text-white placeholder-gray-400 focus:bg-[#454545] outline-none">
+                    <input type="password" id="password-input" placeholder="Password" class="w-full h-12 bg-[#333] border-none rounded px-5 text-white placeholder-gray-400 focus:bg-[#454545] outline-none">
+                </div>
+                
+                <p id="auth-error" class="text-red-500 text-sm hidden">Please enter a valid email and password.</p>
+                
+                <button onclick="handleAuth()" id="auth-submit" class="w-full h-12 bg-red-600 rounded font-bold hover:bg-red-700 transition-colors text-white">
+                    Sign Up
+                </button>
+                
+                <div class="flex items-center justify-between text-sm text-gray-400">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" id="remember-me" checked class="accent-gray-500">
+                        <span>Remember me</span>
+                    </label>
+                    <a href="#" class="hover:underline">Need help?</a>
+                </div>
+                
+                <div class="pt-8">
+                    <p class="text-gray-500 text-center">
+                        <span id="auth-toggle-text">Already have an account?</span> 
+                        <button onclick="toggleAuthMode()" id="auth-toggle-btn" class="text-white font-medium hover:underline ml-1">Sign in now.</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL (Oculto até validação real) -->
+    <div id="app-content" class="hidden">
+        <!-- Barra de Navegação -->
+        <nav id="navbar" class="fixed top-0 w-full z-50 transition-all duration-500 px-4 md:px-12 py-4 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
+            <div class="flex items-center space-x-4 md:space-x-10">
+                <div class="flex items-center cursor-pointer" onclick="navigateTo('home')">
+                    <h1 class="text-red-600 font-black text-2xl md:text-3xl tracking-tighter">STUDIOX</h1>
+                </div>
+                <div class="hidden lg:flex items-center space-x-5 text-sm font-medium">
+                    <button onclick="navigateTo('home')" class="nav-link text-white hover:text-gray-300 transition-colors">Home</button>
+                    <button class="text-gray-400 hover:text-gray-300 transition-colors">Products</button>
+                    <button onclick="navigateTo('mylist')" class="nav-link text-gray-400 hover:text-gray-300 transition-colors">My List</button>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center bg-black/20 border border-transparent focus-within:border-gray-500 px-2 py-1 rounded transition-all">
+                    <i data-lucide="search" class="text-gray-400 w-5 h-5"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput"
+                        placeholder="Search..." 
+                        class="bg-transparent border-none outline-none ml-2 text-sm w-24 md:w-40 text-white"
+                        oninput="handleSearch(this.value)"
+                    />
+                </div>
+                <div class="relative group">
+                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center cursor-pointer shadow-lg">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                    </div>
+                    <div class="absolute right-0 top-full mt-2 w-40 bg-black/90 border border-gray-800 rounded hidden group-hover:block p-2 shadow-2xl">
+                        <button onclick="logout()" class="w-full text-left px-4 py-2 text-sm hover:bg-white/10 transition-colors rounded text-white">Sign Out</button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Secção Hero -->
+        <section id="hero-section" class="relative h-[80vh] w-full flex items-center overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-r from-black via-black/40 to-transparent z-10"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-transparent z-10"></div>
+            <div class="absolute inset-0 bg-gradient-to-br from-indigo-900 to-black animate-pulse opacity-60"></div>
+
+            <div class="relative z-20 px-4 md:px-12 max-w-2xl space-y-4 md:space-y-6">
+                <div class="flex items-center space-x-2">
+                    <div class="bg-red-600 p-1 rounded-sm">
+                        <h2 class="text-[10px] font-bold text-white uppercase">Original</h2>
+                    </div>
+                    <span class="tracking-widest text-xs font-semibold text-gray-300 uppercase">Exclusive Access</span>
+                </div>
+                <h1 class="text-4xl md:text-7xl font-bold leading-tight drop-shadow-2xl text-white">The Pro Era at Your Fingertips</h1>
+                <p class="text-sm md:text-xl text-gray-200 font-medium leading-relaxed">Access the best Pro tools and unlocked content with STUDIOX exclusive support.</p>
+                <div class="flex items-center space-x-3 pt-2">
+                    <!-- Pointing to Minecraft (ID 2) -->
+                    <button onclick="openModal(2)" class="flex items-center space-x-2 bg-white text-black px-8 py-2 rounded hover:bg-white/90 transition-colors font-bold text-lg">
+                        <i data-lucide="play" class="w-6 h-6 fill-black"></i> <span>Access Now</span>
+                    </button>
+                    <button onclick="openModal(2)" class="flex items-center space-x-2 bg-gray-500/70 text-white px-8 py-2 rounded hover:bg-gray-500/50 transition-colors font-bold text-lg backdrop-blur-md">
+                        <i data-lucide="info" class="w-6 h-6"></i> <span>More Info</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Container de Produtos -->
+        <div id="main-content" class="-mt-24 md:-mt-32 relative z-30 pb-20">
+            <!-- Gerado via JS -->
+        </div>
+
+        <!-- Detalhes Modal -->
+        <div id="movie-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 md:p-8 bg-black/80 backdrop-blur-sm">
+            <div class="relative bg-[#181818] w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg shadow-2xl animate-in">
+                <button onclick="closeModal()" class="absolute top-4 right-4 z-[110] bg-black/50 p-2 rounded-full hover:bg-black/80 text-white transition-all">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+                <div class="w-full aspect-video relative flex items-center justify-center overflow-hidden">
+                    <img id="modal-image" src="" class="absolute inset-0 w-full h-full object-cover opacity-40" alt="">
+                    <i data-lucide="play" id="modal-play-btn" class="w-16 h-16 text-white fill-white cursor-pointer relative z-10"></i>
+                    <div class="absolute bottom-0 left-0 w-full p-8 bg-gradient-to-t from-[#181818] to-transparent">
+                        <h2 id="modal-title" class="text-3xl md:text-5xl font-bold text-white"></h2>
+                    </div>
+                </div>
+                <div class="p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="md:col-span-2 space-y-4">
+                        <div class="flex items-center space-x-4">
+                            <span id="modal-match" class="text-green-500 font-bold"></span>
+                            <span class="text-gray-400 font-bold">2026</span>
+                            <span class="border border-gray-600 px-2 text-sm text-gray-300">PREMIUM</span>
+                        </div>
+                        
+                        <div class="text-lg text-gray-300 leading-relaxed space-y-4">
+                            <p>If you experience any problems, errors, or bugs and wish to request a refund, please contact us at the email below:</p>
+                            <p class="font-bold text-white">ssbh773@gmail.com</p>
+                        </div>
+
+                        <div class="pt-4">
+                            <button id="modal-action-btn" class="bg-white text-black px-8 py-2 rounded font-bold hover:bg-gray-200 transition-colors">
+                                Access Now
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 text-sm border-l border-gray-800 pl-8">
+                        <div>
+                            <span class="text-gray-500 font-bold uppercase text-[10px]">Support</span>
+                            <p class="text-white text-base">Email Support Available</p>
+                        </div>
+                        <div>
+                            <span class="text-gray-500 font-bold uppercase text-[10px]">Category</span>
+                            <p class="text-white text-base">Unlocked Content</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="px-4 md:px-12 py-16 bg-[#141414] border-t border-gray-800 text-gray-500 text-sm">
+            <div class="max-w-5xl mx-auto">
+                <div class="flex items-center space-x-6 mb-8 text-white">
+                    <i data-lucide="facebook" class="cursor-pointer hover:text-gray-400 transition-colors"></i>
+                    <i data-lucide="instagram" class="cursor-pointer hover:text-gray-400 transition-colors"></i>
+                    <i data-lucide="twitter" class="cursor-pointer hover:text-gray-400 transition-colors"></i>
+                    <i data-lucide="youtube" class="cursor-pointer hover:text-gray-400 transition-colors"></i>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-10">
+                    <a href="#" class="hover:underline">FAQ</a>
+                    <a href="#" class="hover:underline">Help Center</a>
+                    <a href="#" class="hover:underline">Account</a>
+                    <a href="#" class="hover:underline">Media Center</a>
+                    <a href="#" class="hover:underline">Investor Relations</a>
+                    <a href="#" class="hover:underline">Jobs</a>
+                    <a href="#" class="hover:underline">Terms of Use</a>
+                    <a href="#" class="hover:underline">Privacy</a>
+                    <a href="#" class="hover:underline">Legal Notices</a>
+                    <a href="#" class="hover:underline">Cookie Preferences</a>
+                    <a href="#" class="hover:underline">Corporate Information</a>
+                    <a href="#" class="hover:underline">Contact Us</a>
+                </div>
+
+                <button class="border border-gray-600 px-2 py-1 mb-6 hover:text-white hover:border-white transition-colors">
+                    Service Code
+                </button>
+
+                <div class="space-y-2 text-xs">
+                    <p>© 2026 STUDIOX Academy - Premium Access Facilitator.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // --- REINFORCED AUTHENTICATION LOGIC ---
+        let isSignUpMode = true; 
+
+        // Strictly check for session on load
+        function checkSession() {
+            const session = localStorage.getItem('studiox_session');
+            if (session) {
+                try {
+                    const parsed = JSON.parse(session);
+                    if (parsed && parsed.authenticated === true) {
+                        showApp();
+                        return;
+                    }
+                } catch (e) {
+                    console.error("Session corrupted");
+                    localStorage.removeItem('studiox_session');
+                }
+            }
+            // If no session, ensure ONLY auth-screen is visible
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('app-content').classList.add('hidden');
+        }
+
+        function toggleAuthMode() {
+            isSignUpMode = !isSignUpMode;
+            const title = document.getElementById('auth-title');
+            const submitBtn = document.getElementById('auth-submit');
+            const toggleText = document.getElementById('auth-toggle-text');
+            const toggleBtn = document.getElementById('auth-toggle-btn');
+            const errorMsg = document.getElementById('auth-error');
+            
+            errorMsg.classList.add('hidden');
+
+            if (isSignUpMode) {
+                title.innerText = "Sign Up";
+                submitBtn.innerText = "Sign Up";
+                toggleText.innerText = "Already have an account?";
+                toggleBtn.innerText = "Sign in now.";
+            } else {
+                title.innerText = "Sign In";
+                submitBtn.innerText = "Sign In";
+                toggleText.innerText = "New to STUDIOX?";
+                toggleBtn.innerText = "Sign up now.";
+            }
+        }
+
+        function handleAuth() {
+            const emailInput = document.getElementById('email-input');
+            const passwordInput = document.getElementById('password-input');
+            const errorMsg = document.getElementById('auth-error');
+            
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            // Strict Validation: Cannot be empty and password must have minimum 4 chars
+            if (!email || !password || password.length < 4) {
+                errorMsg.classList.remove('hidden');
+                emailInput.classList.add('border-red-500', 'border');
+                passwordInput.classList.add('border-red-500', 'border');
+                return; 
+            }
+
+            // Save secure flag to localStorage
+            const sessionData = {
+                user: email,
+                authenticated: true,
+                token: btoa(email + Date.now()) // Simulated token
+            };
+            localStorage.setItem('studiox_session', JSON.stringify(sessionData));
+            
+            // Success - proceed to app
+            showApp();
+        }
+
+        function showApp() {
+            // High priority UI switch
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-content').classList.remove('hidden');
+            
+            // Initialize data
+            renderContent();
+            lucide.createIcons();
+            
+            // Reset scroll
+            window.scrollTo(0, 0);
+        }
+
+        function logout() {
+            localStorage.removeItem('studiox_session');
+            location.reload();
+        }
+
+        // --- ACADEMY DATA & LOGIC ---
+        // Durations removed as per requirement
+        const ALL_COURSES = [
+            { id: 1, title: 'PicsArt Pro', match: '98% Match', image: 'https://i.postimg.cc/R3rxbjpN/unnamed-1.webp', category: 'trending' },
+            { id: 2, title: 'Minecraft Unlimited Minecoins', match: '95% Match', image: 'https://i.postimg.cc/62p2bjQs/minecraft-classic.jpg', category: 'trending', unlocked: true, url: 'https://www.mediafire.com/folder/nti3sf5hhir03/Minecraft' },
+            { id: 3, title: 'CapCut Pro', match: '92% Match', image: 'https://i.postimg.cc/B8qBsCvV/image-1.png', category: 'trending' },
+            { id: 4, title: 'Photoroom Max', match: '91% Match', image: 'https://i.postimg.cc/PC0SjDDn/unnamed.png', category: 'continue' },
+            { id: 5, title: 'Lightroom Premium', match: '97% Match', image: 'https://i.postimg.cc/21TC9zLQ/images-5.png', category: 'continue' },
+            { id: 6, title: 'InShot Pro', match: '85% Match', image: 'https://i.postimg.cc/7C0r8wf3/unnamed-1.png', category: 'continue' }
+        ];
+
+        const CATEGORIES = [
+            { id: 'trending', title: 'Products 1' },
+            { id: 'continue', title: 'Products 2' }
+        ];
+
+        let myList = [];
+        let currentTab = 'home';
+        let searchTerm = '';
+
+        window.onload = () => {
+            // Security check before anything else
+            checkSession();
+            
+            // Event Listeners
+            window.addEventListener('scroll', () => {
+                const nav = document.getElementById('navbar');
+                if (window.scrollY > 50) {
+                    nav.classList.add('bg-[#141414]');
+                    nav.classList.remove('bg-gradient-to-b', 'from-black/80');
+                } else {
+                    nav.classList.remove('bg-[#141414]');
+                    nav.classList.add('bg-gradient-to-b', 'from-black/80');
+                }
+            });
+        };
+
+        function navigateTo(tab) {
+            currentTab = tab;
+            searchTerm = '';
+            document.getElementById('searchInput').value = '';
+            
+            const hero = document.getElementById('hero-section');
+            const mainContent = document.getElementById('main-content');
+
+            if (tab === 'home') {
+                hero.style.display = 'flex';
+                mainContent.className = '-mt-24 md:-mt-32 relative z-30 pb-20';
+            } else {
+                hero.style.display = 'none';
+                mainContent.className = 'pt-24 relative z-30 pb-20';
+            }
+            renderContent();
+        }
+
+        function handleSearch(val) {
+            searchTerm = val.toLowerCase();
+            const hero = document.getElementById('hero-section');
+            const mainContent = document.getElementById('main-content');
+            if (searchTerm) {
+                hero.style.display = 'none';
+                mainContent.className = 'pt-24 relative z-30 pb-20';
+            } else if (currentTab === 'home') {
+                hero.style.display = 'flex';
+                mainContent.className = '-mt-24 md:-mt-32 relative z-30 pb-20';
+            }
+            renderContent();
+        }
+
+        function renderContent() {
+            const container = document.getElementById('main-content');
+            if (!container) return;
+            container.innerHTML = '';
+
+            let rowsToRender = [];
+            if (searchTerm) {
+                const filtered = ALL_COURSES.filter(c => c.title.toLowerCase().includes(searchTerm));
+                rowsToRender = [{ title: 'Results', items: filtered }];
+            } else if (currentTab === 'mylist') {
+                const filtered = ALL_COURSES.filter(c => myList.includes(c.id));
+                rowsToRender = [{ title: 'My List', items: filtered }];
+            } else {
+                rowsToRender = CATEGORIES.map(cat => ({
+                    title: cat.title,
+                    items: ALL_COURSES.filter(c => c.category === cat.id)
+                }));
+            }
+
+            rowsToRender.forEach(row => {
+                if (row.items.length === 0) return;
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'space-y-2 mb-12 relative';
+                rowDiv.innerHTML = `
+                    <h2 class="text-white text-lg md:text-2xl font-semibold px-4 md:px-12 transition-colors hover:text-gray-300">
+                        ${row.title}
+                    </h2>
+                    <div class="flex overflow-x-auto scrollbar-hide px-4 md:px-12 py-4 w-full" id="row-${row.title.replace(/\s+/g, '')}">
+                    </div>
+                `;
+                container.appendChild(rowDiv);
+
+                const itemsContainer = document.getElementById(`row-${row.title.replace(/\s+/g, '')}`);
+                row.items.forEach(item => {
+                    const card = createCard(item);
+                    itemsContainer.appendChild(card);
+                });
+            });
+            lucide.createIcons();
+        }
+
+        function createCard(item) {
+            const isInList = myList.includes(item.id);
+            const div = document.createElement('div');
+            // scale-110 removed for instant hover metadata appearance
+            div.className = "relative flex-none w-[calc(45%-1rem)] md:w-[calc(30%-1rem)] lg:w-[calc(25%-1rem)] mr-4 cursor-pointer z-10 hover:z-20 movie-card";
+            div.innerHTML = `
+                <div onclick="openModal(${item.id})" class="w-full aspect-square rounded-md overflow-hidden relative shadow-lg bg-gray-800">
+                    <img src="${item.image}" alt="${item.title}" class="absolute inset-0 w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent z-10"></div>
+                    <div class="absolute top-3 left-3 z-20">
+                        <div class="w-8 h-8 md:w-12 md:h-12 bg-white/20 backdrop-blur-sm rounded flex items-center justify-center border border-white/30">
+                            <i data-lucide="${item.unlocked ? 'lock-open' : 'lock'}" class="text-white w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <span class="card-title absolute bottom-3 left-3 right-3 text-white font-bold text-sm md:text-xl drop-shadow-lg truncate z-20">
+                        ${item.title}
+                    </span>
+                </div>
+                <!-- Instant details box without scaling -->
+                <div class="hover-modal absolute top-0 left-0 w-full bg-[#181818] rounded-md shadow-2xl z-30 hidden">
+                    <div onclick="openModal(${item.id})" class="w-full aspect-square rounded-t-md flex items-center justify-center relative overflow-hidden">
+                        <img src="${item.image}" class="absolute inset-0 w-full h-full object-cover opacity-60" alt="">
+                        <i data-lucide="play" class="text-white fill-white relative z-10 w-12 h-12"></i>
+                    </div>
+                    <div class="p-4 space-y-2">
+                        <div class="flex space-x-2">
+                            <button onclick="event.stopPropagation(); openModal(${item.id})" class="bg-white text-black rounded-full p-1.5 hover:bg-gray-200">
+                                <i data-lucide="play" class="w-4 h-4 fill-black text-black"></i>
+                            </button>
+                            <button onclick="event.stopPropagation(); toggleList(${item.id})" class="border-2 rounded-full p-1.5 transition-colors ${isInList ? 'border-green-500 text-green-500' : 'border-gray-500 text-white hover:border-white'}">
+                                <i data-lucide="${isInList ? 'check' : 'plus'}" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center space-x-2 text-xs md:text-sm">
+                            <span class="text-green-500 font-semibold">${item.match}</span>
+                            <span class="text-gray-400 border border-gray-600 px-1 text-[10px]">PRO</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        function openModal(id) {
+            const movie = ALL_COURSES.find(m => m.id === id);
+            if (!movie) return;
+            document.getElementById('modal-title').innerText = movie.title;
+            document.getElementById('modal-image').src = movie.image;
+            document.getElementById('modal-match').innerText = movie.match + " for you";
+            const actionBtn = document.getElementById('modal-action-btn');
+            actionBtn.onclick = () => movie.url ? window.open(movie.url, '_blank') : null;
+            document.getElementById('movie-modal').classList.remove('hidden');
+            document.getElementById('movie-modal').classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('movie-modal').classList.add('hidden');
+            document.getElementById('movie-modal').classList.remove('flex');
+            document.body.style.overflow = 'auto';
+        }
+
+        function toggleList(id) {
+            const index = myList.indexOf(id);
+            if (index === -1) myList.push(id);
+            else myList.splice(index, 1);
+            renderContent();
+        }
+    </script>
+</body>
+</html>
